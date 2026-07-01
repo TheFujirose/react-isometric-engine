@@ -12,20 +12,6 @@ jobs:
     steps:
       - name: Checkout react-isometric-engine
         uses: actions/checkout@v4
-        with:
-          path: react-isometric-engine
-
-      # pnpm-workspace.yaml links isometric-physics via `link:../isometric-physics`,
-      # so it must be checked out as a sibling directory for install/build to resolve it.
-      # `ref` is set explicitly because the default GITHUB_TOKEN can't resolve this
-      # repo's default branch via the API (cross-repo metadata lookups 404 even on
-      # public repos) — providing `ref` skips that lookup and goes straight to git clone.
-      - name: Checkout isometric-physics (sibling dependency)
-        uses: actions/checkout@v4
-        with:
-          repository: TheFujirose/isometric-physics
-          ref: main
-          path: isometric-physics
 
       - uses: pnpm/action-setup@v4
         with:
@@ -35,12 +21,10 @@ jobs:
         with:
           node-version: 20
           cache: pnpm
-          cache-dependency-path: react-isometric-engine/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
-        working-directory: react-isometric-engine
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        working-directory: react-isometric-engine
         run: pnpm build

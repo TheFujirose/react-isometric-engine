@@ -4,22 +4,22 @@ Thanks for considering a contribution to `react-isometric-engine`!
 
 ## Setup
 
-This package depends on a sibling package, [`isometric-physics`](https://github.com/TheFujirose/isometric-physics), linked locally via `file:../isometric-physics` (see `pnpm-workspace.yaml`). Before installing, clone it next to this repo:
+This package depends on the published [`isometric-physics`](https://www.npmjs.com/package/isometric-physics) package. A normal install is enough:
 
 ```bash
 git clone https://github.com/TheFujirose/react-isometric-engine.git
-git clone https://github.com/TheFujirose/isometric-physics.git
 cd react-isometric-engine
 pnpm install
 ```
 
-Without `isometric-physics` present as a sibling directory, `pnpm install` and `npm run build` will fail to resolve it.
+If you are working on `isometric-physics` locally, use a separate checkout or pnpm link/workspace setup in your own environment.
 
 ## Development
 
 ```bash
 npm run dev     # tsup in watch mode — rebuilds dist/ on save
 npm run build   # production build, including the type-checking dts pass
+npm run docs    # generate TypeDoc output for GitHub Pages
 ```
 
 There's no separate lint or test script yet — `npm run build` (via `tsup`'s declaration-file generation) is the type-checking gate a change needs to pass before opening a PR.

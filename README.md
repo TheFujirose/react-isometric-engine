@@ -1,6 +1,7 @@
 # react-isometric-engine
 
 [![Build](https://github.com/TheFujirose/react-isometric-engine/actions/workflows/build.yml/badge.svg)](https://github.com/TheFujirose/react-isometric-engine/actions/workflows/build.yml)
+[![Docs](https://github.com/TheFujirose/react-isometric-engine/actions/workflows/docs.yml/badge.svg)](https://thefujirose.github.io/react-isometric-engine/)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![npm version](https://img.shields.io/npm/v/react-isometric-engine.svg)
 ![React](https://img.shields.io/badge/react-18%20%7C%2019-61DAFB?logo=react&logoColor=white)
@@ -24,7 +25,7 @@ npm install react-isometric-engine
 - **Axes** — `IsometricAxes` for orientation reference.
 - **Hooks** — `useEngineCoordinates` and `useEnginePhysics` for coordinate transforms and physics integration.
 
-## Usage
+## Quick usage
 
 `SceneRenderer` is the main entry point: it's driven entirely by props (`sceneState`, `mappingData`, `forcesData`), so it stays portable across any state layer. `useEnginePhysics` drives a vessel's position from a velocity and heading, which feeds straight into `mappingData`:
 
@@ -70,9 +71,10 @@ Set `sceneState.activeSceneId` to `'forces'` (with a `forcesData.time` driving t
 ## Development
 
 ```bash
-pnpm install    # install dependencies (see CONTRIBUTING.md for the sibling-package setup this needs)
-npm run dev     # build in watch mode
-npm run build   # production build (tsup)
+pnpm install
+pnpm dev
+pnpm build
+pnpm docs
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contributor workflow.

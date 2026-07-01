@@ -62,6 +62,9 @@ web_modules/
 # Output of 'npm pack'
 *.tgz
 
+# Generated typedoc site
+docs/
+
 # Yarn Integrity file
 .yarn-integrity
 
