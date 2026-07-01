@@ -5,12 +5,12 @@
  * distance from the vessel's wrapped position.
  */
 import { useMemo } from 'react';
-import { type Cell, GLOBAL_GRID_SIZE, GLOBAL_CELL_SIZE } from '../types.js';
+import { type Cell, GLOBAL_GRID_SIZE, GLOBAL_CELL_SIZE, GLOBAL_GRID_HALF_SPAN_PX } from '../types.js';
 
 /** Half the global grid span, in grid cells. */
 export const GRID_LIMIT = GLOBAL_GRID_SIZE / 2;
 /** Half the global grid span, in world pixels. */
-export const WORLD_SIZE = GRID_LIMIT * GLOBAL_CELL_SIZE;
+export const WORLD_SIZE = GLOBAL_GRID_HALF_SPAN_PX;
 
 const FADE_THRESHOLD = 0.4;
 

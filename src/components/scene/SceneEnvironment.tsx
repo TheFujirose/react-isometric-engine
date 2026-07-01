@@ -3,7 +3,7 @@
  * @description Shared SVG `<defs>` (gradients, glow filter) and the scene background rect for 3D scenes.
  */
 import React from 'react';
-import { DEFAULT_SCENE_COLORS, type SceneColors } from '../colors.js';
+import { DEFAULT_SCENE_COLORS, type SceneColors } from '../../colors.js';
 
 export interface SceneEnvironmentProps {
   /** Width of the SVG canvas. */

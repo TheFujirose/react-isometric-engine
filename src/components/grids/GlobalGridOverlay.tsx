@@ -19,13 +19,14 @@ import {
     CellTypes,
     GLOBAL_GRID_SIZE,
     GLOBAL_CELL_SIZE,
+    GLOBAL_GRID_HALF_SPAN_PX,
     type Cell,
     type Grid,
     type CellDiscoveryState,
-} from '../types.js';
-import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
-import { GridCellIcon } from './GridCellIcon.js';
-import { ObjectiveMarker } from './ObjectiveMarker.js';
+} from '../../types.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../../colors.js';
+import { GridCellIcon } from '../entity/GridCellIcon.js';
+import { ObjectiveMarker } from '../entity/ObjectiveMarker.js';
 
 export interface GlobalGridOverlayProps {
     /** Projection function to convert 3D coordinates to 2D screen coordinates. */
@@ -44,7 +45,7 @@ export interface GlobalGridOverlayProps {
     colors?: Partial<SceneColors>;
 }
 
-const HALF_SPAN = (GLOBAL_GRID_SIZE / 2) * GLOBAL_CELL_SIZE; // 400 px
+const HALF_SPAN = GLOBAL_GRID_HALF_SPAN_PX;
 
 interface NavCellEntry {
     cx: number;

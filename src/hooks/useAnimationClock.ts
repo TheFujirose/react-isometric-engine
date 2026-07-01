@@ -3,7 +3,7 @@
  * @description Elapsed-time clock driven by requestAnimationFrame, used as a fallback
  * animation source when no external time value is supplied.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, startTransition } from 'react';
 
 /**
  * Returns the elapsed time in seconds since the clock was enabled, updated every animation frame.
@@ -18,7 +18,11 @@ export const useAnimationClock = (enabled: boolean = true): number => {
     let frameId: number;
     const start = performance.now();
     const animate = (now: number) => {
-      setTime((now - start) / 1000);
+      // Marked as a transition so this per-frame update doesn't compete on equal priority
+      // with more urgent work (e.g. a pending route navigation) in consuming apps.
+      startTransition(() => {
+        setTime((now - start) / 1000);
+      });
       frameId = requestAnimationFrame(animate);
     };
     frameId = requestAnimationFrame(animate);

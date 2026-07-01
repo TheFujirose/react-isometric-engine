@@ -4,8 +4,8 @@
  * planes meeting at the vessel's local origin.
  */
 import React from 'react';
-import { LOCAL_WALL_HEIGHT, type Cell } from '../types.js';
-import { type SceneColors } from '../colors.js';
+import { LOCAL_WALL_HEIGHT, type Cell } from '../../types.js';
+import { type SceneColors } from '../../colors.js';
 
 export interface AxisCrossProps {
   half: number;

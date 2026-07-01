@@ -6,11 +6,16 @@
  * The object is animated to bob up and down, and the forces are visualized as arrows.
  */
 import React from 'react';
-import { Arrow3D } from './Arrow3D.js';
-import { type Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
-import { useDampedVector } from '../hooks/useDampedVector.js';
+import { Arrow3D } from '../vectors/Arrow3D.js';
+import { type Cell } from '../../types.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../../colors.js';
+import { useDampedVector } from '../../hooks/useDampedVector.js';
 
+/**
+ * Props for the {@link FloatingObject} component.
+ * @see {@link FloatingObject}
+ * @interface
+ */
 export interface FloatingObjectProps {
     /** Current animation time. */
     time: number;
@@ -33,6 +38,9 @@ export interface FloatingObjectProps {
 
 /**
  * Renders a 3D ellipsoid representing a floating object with buoyancy and flow forces.
+ * @see {@link FloatingObjectProps} for prop definitions.
+ * @param {FloatingObjectProps} props - Props for the component.
+ * @returns {JSX.Element} The rendered floating object and force vectors.
  */
 export const FloatingObject: React.FC<FloatingObjectProps> = ({
     time,

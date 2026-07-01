@@ -4,9 +4,9 @@
  * with an arrowhead at the leading tip showing current direction of travel.
  */
 import React from 'react';
-import { GLOBAL_CELL_SIZE } from '../types.js';
-import type { Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, type SceneColors } from '../colors.js';
+import { GLOBAL_CELL_SIZE } from '../../types.js';
+import type { Cell } from '../../types.js';
+import { DEFAULT_SCENE_COLORS, type SceneColors } from '../../colors.js';
 
 export interface CourseTrailArrowsProps {
     toScreen?: (x: number, y: number, z: number) => Cell;
