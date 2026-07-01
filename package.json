@@ -1,0 +1,49 @@
+{
+  "name": "react-isometric-engine",
+  "version": "1.0.0",
+  "description": "Isometric SVG rendering engine for React: scene renderer, grid overlays, force vectors, and flow particles.",
+  "author": "Carson Fujita <carsonfujita@gmail.com>",
+  "license": "MIT",
+  "keywords": [
+    "react",
+    "svg",
+    "isometric",
+    "visualization",
+    "grid",
+    "physics"
+  ],
+  "sideEffects": false,
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "isometric-physics": "file:../isometric-physics"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3"
+  }
+}
