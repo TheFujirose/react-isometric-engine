@@ -7,8 +7,8 @@
  * (error/warning/info/success/primary/secondary) or a custom CSS color string.
  */
 import React from 'react';
-import { type Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
+import { type Cell } from '../../types.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../../colors.js';
 
 export interface Arrow3DProps {
     /** Starting point of the arrow in 3D space. */

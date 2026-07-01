@@ -5,8 +5,8 @@
  * entries of the scene color palette.
  */
 import React from 'react';
-import { GLOBAL_CELL_SIZE, type Cell, type CellType, CellTypes } from '../types.js';
-import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
+import { GLOBAL_CELL_SIZE, type Cell, type CellType, CellTypes } from '../../types.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../../colors.js';
 
 /**
  * The scene-palette key used to determine the fill color of the cell.
@@ -15,8 +15,21 @@ import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } fro
  * - 'info' corresponds to blue-themed cells (e.g., empty or path states).
  * - 'success' corresponds to green-themed cells (e.g., current position).
  */
-export type CellTheme = 'error' | 'warning' | 'info' | 'success';
+export type CellTheme = 
+    /** Error corresponds to red-themed cells (e.g., occupied or error states). */
+    'error' 
+    /** Warning corresponds to yellow-themed cells (e.g., objectives). */
+    | 'warning' 
+    /** Info corresponds to blue-themed cells (e.g., empty or path states). */
+    | 'info' 
+    /** Success corresponds to green-themed cells (e.g., current position). */
+    | 'success';
 
+/**
+ * Props for the {@link GridCellIcon} component.
+ * @see {@link GridCellIcon}
+ * @interface
+ */
 export interface GridCellIconProps {
     /** World-space X origin of the cell in pixels (col * GLOBAL_CELL_SIZE). */
     cx: number;
@@ -38,7 +51,16 @@ export interface GridCellIconProps {
     colors?: Partial<SceneColors>;
 }
 
-/** Maps a grid `CellType` to the corresponding scene-palette key. */
+/** 
+ * Maps a grid `CellType` to the corresponding scene-palette key. 
+ * - occupied and error cells map to 'error' (red).
+ * - objective cells map to 'warning' (yellow).
+ * - current cells map to 'success' (green).
+ * - path and empty cells map to 'info' (blue).
+ * @param {CellType} type - The cell type from the occupancy/navigation grid.
+ * @returns {CellTheme} The corresponding scene-palette key for coloring the cell.
+ * @see {@link CellTheme} for the list of valid palette keys. 
+ */
 function cellTypeToTheme(type: CellType): CellTheme {
     switch (type) {
         case CellTypes.occupied:  return 'error';
@@ -51,10 +73,22 @@ function cellTypeToTheme(type: CellType): CellTheme {
     }
 }
 
+/**
+ * The size of the icon rendered inside the cell, in pixels. The icon is centered within the cell.
+ * The icon size is fixed to ensure consistent visual alignment across different cell types and themes.
+ * The icon is rendered using a <foreignObject> element, which allows for HTML content (like SVG icons)
+ * to be placed within the SVG cell. The icon is scaled to fit within the defined ICON_SIZE while maintaining
+ * its aspect ratio.
+ * @see {@link GridCellIconProps.icon} for the prop that accepts the icon to be rendered.
+ */
 const ICON_SIZE = 16;
 
 /**
  * Renders a single isometric cell tile with a palette-driven fill color and an optional icon.
+ * The cell is sized to `GLOBAL_CELL_SIZE` and colored based on the provided `cellTheme` or derived from `cellType`.
+ * The icon, if provided, is centered within the cell and rendered using a <foreignObject> to allow for HTML content.
+ * @param {GridCellIconProps} props - Props for the component.
+ * @returns {JSX.Element} The rendered isometric cell tile with optional icon.
  */
 export const GridCellIcon = React.memo<GridCellIconProps>(({
     cx = 0,

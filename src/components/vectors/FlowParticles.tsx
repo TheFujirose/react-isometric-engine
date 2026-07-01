@@ -5,8 +5,8 @@
  * projected onto a 2D SVG canvas using a provided projection function.
  */
 import React from 'react';
-import { type Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, alpha, type SceneColors } from '../colors.js';
+import { type Cell } from '../../types.js';
+import { DEFAULT_SCENE_COLORS, alpha, type SceneColors } from '../../colors.js';
 
 export interface FlowParticlesProps {
     velocity: Cell;

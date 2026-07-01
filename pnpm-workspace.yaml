@@ -1,4 +1,8 @@
 allowBuilds:
   esbuild: true
+
+onlyBuiltDependencies:
+  - esbuild
+
 overrides:
   react-isometric-engine: 'link:'

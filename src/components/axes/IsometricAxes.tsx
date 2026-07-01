@@ -4,10 +4,15 @@
  * (X, Y, Z) in isometric projection at a specified origin, optionally rotated in the XY plane.
  */
 import React from 'react';
-import { Arrow3D } from './Arrow3D.js';
-import { type Cell } from '../types.js';
-import { resolveSceneColors, type SceneColors } from '../colors.js';
+import { Arrow3D } from '../vectors/Arrow3D.js';
+import { type Cell } from '../../types.js';
+import { resolveSceneColors, type SceneColors } from '../../colors.js';
 
+/**
+ * Props for the IsometricAxes component, which renders three labelled coordinate-axis arrows (X, Y, Z) in isometric projection at a specified origin.
+ * @see {@link IsometricAxes} for the component implementation.
+ * @interface
+ */
 export interface IsometricAxesProps {
     /** Origin point the three axis arrows radiate from. Defaults to the world origin. */
     origin?: Cell;
@@ -27,6 +32,9 @@ export interface IsometricAxesProps {
 
 /**
  * Renders three labelled coordinate-axis arrows (X, Y, Z) in isometric projection at the given origin.
+ * @see {@link IsometricAxesProps} for prop definitions.
+ * @param {IsometricAxesProps} props - Props for the component.
+ * @returns {JSX.Element} The rendered isometric axes indicator.
  */
 export const IsometricAxes: React.FC<IsometricAxesProps> = ({
     origin = { x: 0, y: 0, z: 0 },

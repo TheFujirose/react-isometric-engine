@@ -11,7 +11,7 @@
  * Coordinate convention: x = column (left→right), y = row (top→down), z = up.
  */
 import React from 'react';
-import { IsometricAxes } from './IsometricAxes.js';
+import { IsometricAxes } from '../axes/IsometricAxes.js';
 import { FloorGrid } from './FloorGrid.js';
 import { TerrainBlocks } from './TerrainBlocks.js';
 import { AxisCross } from './AxisCross.js';
@@ -20,12 +20,12 @@ import {
     type Cell,
     type Grid,
     GLOBAL_CELL_SIZE,
-    GLOBAL_GRID_SIZE,
+    GLOBAL_GRID_HALF_SPAN_PX,
     LOCAL_GRID_WORLD_SIZE,
     LOCAL_CELL_SIZE,
     LOCAL_WALL_HEIGHT,
-} from '../types.js';
-import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
+} from '../../types.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../../colors.js';
 
 export interface LocalGridProps {
     globalX: number;
@@ -58,11 +58,18 @@ export const LocalGrid: React.FC<LocalGridProps> = React.memo(({
     fineGrid,
     colors,
 }) => {
-    const c = resolveSceneColors(colors);
+    const c = React.useMemo(() => resolveSceneColors(colors), [colors]);
 
-    // Vessel world-space center
+    // Vessel world-space center — continuous, changes every animation frame during motion.
     const cx = globalX * GLOBAL_CELL_SIZE;
     const cy = globalY * GLOBAL_CELL_SIZE;
+
+    // Quantized vessel center, snapped to the nearest LOCAL_CELL_SIZE (8px) step. Only
+    // changes when the vessel crosses an 8px world-space boundary, not every frame — used
+    // exclusively to key TerrainBlocks' fine-grid sampling so its geometry memo doesn't
+    // thrash on every sub-pixel position update while the vessel is moving continuously.
+    const qcx = Math.round(cx / LOCAL_CELL_SIZE) * LOCAL_CELL_SIZE;
+    const qcy = Math.round(cy / LOCAL_CELL_SIZE) * LOCAL_CELL_SIZE;
 
     // Grid geometry (all derived from global constants)
     const half   = LOCAL_GRID_WORLD_SIZE / 2;   // 60 px — half-extent from center
@@ -75,35 +82,55 @@ export const LocalGrid: React.FC<LocalGridProps> = React.memo(({
     // With this formula: rotate(1,0) = (cos h, sin h) and rotate(0,1) = (sin h, –cos h).
     const h = (localRotation * Math.PI) / 180;
 
-    /** Rotate a local-frame offset to world space and add the vessel center. */
-    const rotate = React.useCallback((lx: number, ly: number) => ({
-        x: cx + lx * Math.cos(h) + ly * Math.sin(h),
-        y: cy + lx * Math.sin(h) - ly * Math.cos(h),
-    }), [cx, cy, h]);
+    /** Rotate a local-frame offset into world space, WITHOUT adding the vessel center.
+     *  Position-independent — identity only changes when heading changes, so the on-screen
+     *  shape it drives (FloorGrid, AxisCross, TerrainBlocks corners) can stay memoized across
+     *  continuous position updates; the vessel-center translation is applied once below via
+     *  `originDelta` instead of being baked into every point. */
+    const rotateLocal = React.useCallback((lx: number, ly: number) => ({
+        x: lx * Math.cos(h) + ly * Math.sin(h),
+        y: lx * Math.sin(h) - ly * Math.cos(h),
+    }), [h]);
 
-    // Pixel offset that maps world coordinates to fine grid indices
-    const fineOffset = (GLOBAL_GRID_SIZE / 2) * GLOBAL_CELL_SIZE; // = 400px
+    /** Quantized absolute world-space point for a local-frame offset — used ONLY for the
+     *  getFineCell sampling lookup in TerrainBlocks, never for screen geometry. Snapping to
+     *  qcx/qcy means TerrainBlocks' obstacle content only recomputes on an 8px boundary
+     *  crossing instead of every frame. */
+    const worldPointQuantized = React.useCallback((lx: number, ly: number) => ({
+        x: qcx + lx * Math.cos(h) + ly * Math.sin(h),
+        y: qcy + lx * Math.sin(h) - ly * Math.cos(h),
+    }), [qcx, qcy, h]);
+
+    // Screen-space delta between world origin and the true continuous vessel center. Cheap
+    // (2 toScreen calls) and recomputed every frame, but only feeds a <g transform> attribute
+    // update downstream, not a geometry rebuild — this is what keeps motion pixel-smooth while
+    // rotateLocal-driven geometry stays memoized across position-only changes.
+    const originDelta = React.useMemo(() => {
+        const s0 = toScreen(0, 0, 0);
+        const s1 = toScreen(cx, cy, 0);
+        return { dx: s1.x - s0.x, dy: s1.y - s0.y };
+    }, [toScreen, cx, cy]);
 
     /** Fine grid cell at the given world-space point (null if out of bounds). */
     const getFineCell = React.useCallback((wx: number, wy: number) => {
-        const col = Math.floor((wx + fineOffset) / LOCAL_CELL_SIZE);
-        const row = Math.floor((wy + fineOffset) / LOCAL_CELL_SIZE);
+        const col = Math.floor((wx + GLOBAL_GRID_HALF_SPAN_PX) / LOCAL_CELL_SIZE);
+        const row = Math.floor((wy + GLOBAL_GRID_HALF_SPAN_PX) / LOCAL_CELL_SIZE);
         return fineGrid[row]?.[col] ?? null;
-    }, [fineGrid, fineOffset]);
+    }, [fineGrid]);
 
     return (
         <g>
             {showLocalGrid && (
-                <>
+                <g transform={`translate(${originDelta.dx}, ${originDelta.dy})`}>
                     {/* Center Z-axis cross (XZ and YZ planes at local origin) */}
-                    <AxisCross half={half} step={step} nCells={nCells} nZStep={nZStep} rotate={rotate} toScreen={toScreen} colors={c} />
+                    <AxisCross half={half} step={step} nCells={nCells} nZStep={nZStep} rotate={rotateLocal} toScreen={toScreen} colors={c} />
 
                     {/* Floor wireframe */}
-                    <FloorGrid half={half} step={step} nCells={nCells} rotate={rotate} toScreen={toScreen} colors={c} />
+                    <FloorGrid half={half} step={step} nCells={nCells} rotate={rotateLocal} toScreen={toScreen} colors={c} />
 
                     {/* Topographic terrain blocks */}
-                    <TerrainBlocks half={half} step={step} nCells={nCells} rotate={rotate} toScreen={toScreen} getFineCell={getFineCell} colors={c} />
-                </>
+                    <TerrainBlocks half={half} step={step} nCells={nCells} rotate={rotateLocal} sampleWorld={worldPointQuantized} toScreen={toScreen} getFineCell={getFineCell} colors={c} />
+                </g>
             )}
 
             {/* Local axes */}

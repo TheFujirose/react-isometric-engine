@@ -20,6 +20,10 @@ export const LOCAL_WALL_HEIGHT = GLOBAL_CELL_SIZE;
 /** Extrusion height for obstacle cells in world pixels — a subtle lift above the floor. */
 export const LOCAL_OBSTACLE_HEIGHT = LOCAL_CELL_SIZE / 2;
 
+/** Half-span of the global grid in world pixels — the pixel offset that maps a world-space
+ *  coordinate to a global-grid-relative (fine-grid) index. */
+export const GLOBAL_GRID_HALF_SPAN_PX = (GLOBAL_GRID_SIZE / 2) * GLOBAL_CELL_SIZE;
+
 /** Horizontal offset to center the SVG origin. */
 export const CENTER_X = 500;
 /** Vertical offset to center the SVG origin. */

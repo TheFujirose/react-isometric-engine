@@ -1,6 +1,6 @@
 {
   "name": "react-isometric-engine",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Isometric SVG rendering engine for React: scene renderer, grid overlays, force vectors, and flow particles.",
   "author": "Carson Fujita <carsonfujita@gmail.com>",
   "license": "MIT",

@@ -3,19 +3,46 @@
  * @description A 3D water block component with top and side faces, projected onto a 2D SVG canvas.
  */
 import React from 'react';
-import { type Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, type SceneColors } from '../colors.js';
+import { type Cell } from '../../types.js';
+import { DEFAULT_SCENE_COLORS, type SceneColors } from '../../colors.js';
 
+/**
+ * Props for the {@link WaterBlock} component.
+ * @see {@link WaterBlock}
+ */
 export interface WaterBlockProps {
-    /** Size of the water block surface. Defaults to 140. */
+    /**
+     * Size of the water block surface.
+     * @default 140
+     */
     size?: number;
-    /** Depth of the water block. Defaults to 60. */
+
+    /**
+     * Depth of the water block.
+     * @default 60
+     */
     depth?: number;
-    /** Center position in 3D space. Defaults to origin. */
+
+    /**
+     * Center position in 3D space.
+     * @default { x: 0, y: 0, z: 0 }
+     */
     center?: Cell;
-    /** Projection function to convert 3D coordinates to 2D screen coordinates. */
+
+    /**
+     * Projection function to convert 3D coordinates to 2D screen coordinates. 
+     * @default 
+     * ```
+     * (x, y, z) => ({ x: x / 2, y: y / 2 })
+     * ```
+     * @see {@link Cell} for the structure of the returned object.
+     */
     toScreen?: (x: number, y: number, z: number) => Cell;
-    /** Color overrides. Defaults to {@link DEFAULT_SCENE_COLORS}. */
+
+    /**
+     * Color overrides.
+     * @default {@link DEFAULT_SCENE_COLORS}
+     */
     colors?: Partial<SceneColors>;
 }
 

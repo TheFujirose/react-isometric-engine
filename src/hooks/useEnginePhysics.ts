@@ -4,7 +4,7 @@
  * Drives vessel position from velocity and rotation at 60fps via requestAnimationFrame,
  * delegating the per-frame integration step to `isometric-physics`'s `stepVesselPosition`.
  */
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, startTransition } from 'react';
 import { stepVesselPosition } from 'isometric-physics';
 import { GLOBAL_GRID_SIZE } from '../types.js';
 
@@ -35,7 +35,11 @@ export const useEnginePhysics = (velocity: number, localRotation: number) => {
       lastTimeRef.current = currentTime;
 
       if (velocityRef.current !== 0) {
-        setPos(prev => stepVesselPosition(prev, velocityRef.current, rotationRef.current, deltaTime, GLOBAL_GRID_SIZE));
+        // Marked as a transition so this per-frame update doesn't compete on equal priority
+        // with more urgent work (e.g. a pending route navigation) in consuming apps.
+        startTransition(() => {
+          setPos(prev => stepVesselPosition(prev, velocityRef.current, rotationRef.current, deltaTime, GLOBAL_GRID_SIZE));
+        });
       }
 
       animationRef.current = requestAnimationFrame(animate);

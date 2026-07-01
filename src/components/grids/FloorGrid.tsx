@@ -4,8 +4,8 @@
  * the local X and Y directions, rotated into world space and projected to screen space.
  */
 import React from 'react';
-import { type Cell } from '../types.js';
-import { type SceneColors } from '../colors.js';
+import { type Cell } from '../../types.js';
+import { type SceneColors } from '../../colors.js';
 
 export interface FloorGridProps {
   half: number;

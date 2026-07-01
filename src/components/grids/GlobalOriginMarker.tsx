@@ -4,8 +4,8 @@
  * frame's Z walls and connected to the floor by a thin dashed pole.
  */
 import React from 'react';
-import { LOCAL_WALL_HEIGHT, type Cell } from '../types.js';
-import { type SceneColors } from '../colors.js';
+import { LOCAL_WALL_HEIGHT, type Cell } from '../../types.js';
+import { type SceneColors } from '../../colors.js';
 
 export interface GlobalOriginMarkerProps {
   globalOriginScreen: Cell;

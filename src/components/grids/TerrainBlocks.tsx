@@ -4,14 +4,17 @@
  * fine-grid cells marked as obstacles beneath the vessel, colored by normalised height.
  */
 import React from 'react';
-import { CellTypes, LOCAL_OBSTACLE_HEIGHT, type Cell } from '../types.js';
-import { alpha, type SceneColors } from '../colors.js';
+import { CellTypes, LOCAL_OBSTACLE_HEIGHT, type Cell } from '../../types.js';
+import { alpha, type SceneColors } from '../../colors.js';
 
 export interface TerrainBlocksProps {
   half: number;
   step: number;
   nCells: number;
   rotate: (lx: number, ly: number) => { x: number; y: number };
+  /** Local-frame offset -> quantized world-space point, used only for the fine-grid obstacle
+   *  lookup (kept separate from `rotate` so screen geometry stays position-independent). */
+  sampleWorld: (lx: number, ly: number) => { x: number; y: number };
   toScreen: (x: number, y: number, z: number) => Cell;
   /** Fine grid cell at the given world-space point (null if out of bounds). */
   getFineCell: (wx: number, wy: number) => Cell | null;
@@ -34,7 +37,7 @@ const getTopoColors = (z: number, colors: SceneColors) => {
 };
 
 /** Renders extruded terrain blocks for occupied fine-grid cells beneath the vessel. */
-export const TerrainBlocks: React.FC<TerrainBlocksProps> = ({ half, step, nCells, rotate, toScreen, getFineCell, colors }) => {
+export const TerrainBlocks: React.FC<TerrainBlocksProps> = ({ half, step, nCells, rotate, sampleWorld, toScreen, getFineCell, colors }) => {
   const topoCells = React.useMemo(() => {
     const cells: React.ReactNode[] = [];
 
@@ -46,8 +49,8 @@ export const TerrainBlocks: React.FC<TerrainBlocksProps> = ({ half, step, nCells
 
         // Sample the occupancy map at the cell's centre (rotated into world space)
         // so the correct fineGrid bucket is queried regardless of vessel heading.
-        const center = rotate(lx + step / 2, ly + step / 2);
-        const cell = getFineCell(center.x, center.y);
+        const worldCenter = sampleWorld(lx + step / 2, ly + step / 2);
+        const cell = getFineCell(worldCenter.x, worldCenter.y);
 
         // Skip cells that aren't marked as obstacles — nothing to draw
         if (cell?.type !== CellTypes.occupied) continue;
@@ -90,7 +93,7 @@ export const TerrainBlocks: React.FC<TerrainBlocksProps> = ({ half, step, nCells
     }
 
     return cells;
-  }, [half, step, nCells, rotate, toScreen, getFineCell, colors]);
+  }, [half, step, nCells, rotate, sampleWorld, toScreen, getFineCell, colors]);
 
   return <g>{topoCells}</g>;
 };

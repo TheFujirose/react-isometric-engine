@@ -6,22 +6,22 @@
  */
 import React from 'react';
 import { getToScreen } from 'isometric-physics';
-import { GLOBAL_CELL_SIZE, CellTypes, type Grid, type CellDiscoveryState } from '../types.js';
-import type { SceneColors } from '../colors.js';
+import { GLOBAL_CELL_SIZE, CellTypes, type Grid, type CellDiscoveryState } from '../../types.js';
+import type { SceneColors } from '../../colors.js';
 
-import { IsometricGrid } from './IsometricGrid.js';
-import { IsometricAxes } from './IsometricAxes.js';
-import { WaterBlock } from './WaterBlock.js';
+import { IsometricGrid } from '../grids/IsometricGrid.js';
+import { IsometricAxes } from '../axes/IsometricAxes.js';
+import { WaterBlock } from '../entity/WaterBlock.js';
 import { SceneEnvironment } from './SceneEnvironment.js';
-import { LocalGrid } from './LocalGrid.js';
-import { GlobalGridOverlay } from './GlobalGridOverlay.js';
-import { GridCellIcon } from './GridCellIcon.js';
-import { CourseTrailArrows } from './CourseTrailArrows.js';
-import { FlowParticles } from './FlowParticles.js';
-import { FloatingObject } from './FloatingObject.js';
-import { useAnimationClock } from '../hooks/useAnimationClock.js';
-import { useWorldInstances, GRID_LIMIT, WORLD_SIZE, wrap } from '../hooks/useWorldInstances.js';
-import { useForceVectors } from '../hooks/useForceVectors.js';
+import { LocalGrid } from '../grids/LocalGrid.js';
+import { GlobalGridOverlay } from '../grids/GlobalGridOverlay.js';
+import { GridCellIcon } from '../entity/GridCellIcon.js';
+import { CourseTrailArrows } from '../vectors/CourseTrailArrows.js';
+import { FlowParticles } from '../vectors/FlowParticles.js';
+import { FloatingObject } from '../entity/FloatingObject.js';
+import { useAnimationClock } from '../../hooks/useAnimationClock.js';
+import { useWorldInstances, GRID_LIMIT, WORLD_SIZE, wrap } from '../../hooks/useWorldInstances.js';
+import { useForceVectors } from '../../hooks/useForceVectors.js';
 
 /** State that would otherwise be read from a store — lifted to a prop so this component stays portable. */
 export interface SceneState {
@@ -106,8 +106,11 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         showFogOfWar,
     } = sceneState;
 
-    // Fallback animation clock, used only when the caller doesn't supply `forcesData.time`.
-    const internalTime = useAnimationClock(forcesData?.time === undefined);
+    // Fallback animation clock, used only when the caller doesn't supply `forcesData.time` AND
+    // the active scene actually consumes it (only the 'forces' scene does) — otherwise this
+    // would tick at 60fps for no reason on scenes that never read `time`.
+    const forcesTimeNeeded = activeSceneId === 'forces' && forcesData?.time === undefined;
+    const internalTime = useAnimationClock(forcesTimeNeeded);
     const time = forcesData?.time ?? internalTime;
 
     const toScreen = React.useMemo(

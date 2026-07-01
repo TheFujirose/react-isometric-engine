@@ -4,8 +4,8 @@
  * vertical lines at a specified center point and rotation angle, projected onto a 2D SVG canvas.
  */
 import React from 'react';
-import { type Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, type SceneColors } from '../colors.js';
+import { type Cell } from '../../types.js';
+import { DEFAULT_SCENE_COLORS, type SceneColors } from '../../colors.js';
 
 export interface IsometricGridProps {
     /** Half-extent of the grid from its center, in world pixels. */
