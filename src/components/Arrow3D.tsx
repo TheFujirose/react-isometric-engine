@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { type Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, alpha, type SceneColors } from '../colors.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
 
 export interface Arrow3DProps {
     /** Starting point of the arrow in 3D space. */
@@ -46,7 +46,7 @@ export const Arrow3D: React.FC<Arrow3DProps> = ({
     colors,
     //TypeScript allows functions with fewer parameters to be assigned to types expecting more.
 }) => {
-    const c = { ...DEFAULT_SCENE_COLORS, ...colors };
+    const c = resolveSceneColors(colors);
 
     // Define default values for z-coordinates if they are not provided
     const dirZ = direction.z ?? 0;

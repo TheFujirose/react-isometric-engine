@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { GLOBAL_CELL_SIZE, type Cell, type CellType, CellTypes } from '../types.js';
-import { DEFAULT_SCENE_COLORS, alpha, type SceneColors } from '../colors.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
 
 /**
  * The scene-palette key used to determine the fill color of the cell.
@@ -67,7 +67,7 @@ export const GridCellIcon = React.memo<GridCellIconProps>(({
     cellSize = GLOBAL_CELL_SIZE,
     colors,
 }) => {
-    const c = { ...DEFAULT_SCENE_COLORS, ...colors };
+    const c = resolveSceneColors(colors);
 
     const resolvedTheme: CellTheme =
         cellTheme ?? (cellType !== undefined ? cellTypeToTheme(cellType) : 'info');

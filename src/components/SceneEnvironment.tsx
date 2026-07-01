@@ -5,7 +5,7 @@
 import React from 'react';
 import { DEFAULT_SCENE_COLORS, type SceneColors } from '../colors.js';
 
-interface SceneEnvironmentProps {
+export interface SceneEnvironmentProps {
   /** Width of the SVG canvas. */
   width: number;
   /** Height of the SVG canvas. */

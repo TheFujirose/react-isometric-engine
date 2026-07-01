@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { getToScreen } from 'isometric-physics';
-import { GLOBAL_CELL_SIZE, GLOBAL_GRID_SIZE, CellTypes, type Grid, type CellDiscoveryState } from '../types.js';
+import { GLOBAL_CELL_SIZE, CellTypes, type Grid, type CellDiscoveryState } from '../types.js';
 import type { SceneColors } from '../colors.js';
 
 import { IsometricGrid } from './IsometricGrid.js';
@@ -19,6 +19,9 @@ import { GridCellIcon } from './GridCellIcon.js';
 import { CourseTrailArrows } from './CourseTrailArrows.js';
 import { FlowParticles } from './FlowParticles.js';
 import { FloatingObject } from './FloatingObject.js';
+import { useAnimationClock } from '../hooks/useAnimationClock.js';
+import { useWorldInstances, GRID_LIMIT, WORLD_SIZE, wrap } from '../hooks/useWorldInstances.js';
+import { useForceVectors } from '../hooks/useForceVectors.js';
 
 /** State that would otherwise be read from a store — lifted to a prop so this component stays portable. */
 export interface SceneState {
@@ -103,93 +106,22 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         showFogOfWar,
     } = sceneState;
 
-    const [internalTime, setInternalTime] = React.useState(0);
-
-    /**
-     * Sets up an animation loop to update the internal time state for animating forces
-     * visualization, used only when the caller doesn't supply `forcesData.time`.
-     */
-    React.useEffect(() => {
-        let frameId: number;
-        const start = performance.now();
-        const animate = (now: number) => {
-            setInternalTime((now - start) / 1000);
-            frameId = requestAnimationFrame(animate);
-        };
-        frameId = requestAnimationFrame(animate);
-        return () => cancelAnimationFrame(frameId);
-    }, []);
+    // Fallback animation clock, used only when the caller doesn't supply `forcesData.time`.
+    const internalTime = useAnimationClock(forcesData?.time === undefined);
+    const time = forcesData?.time ?? internalTime;
 
     const toScreen = React.useMemo(
         () => getToScreen(width / 2 + offset.x, height / 2 + offset.y, scale),
         [width, height, offset.x, offset.y, scale],
     );
 
-    const gridLimit = GLOBAL_GRID_SIZE / 2;
-    const worldSize = gridLimit * GLOBAL_CELL_SIZE;
-    const fadeThreshold = 0.4;
+    const constrainedX = wrap(mappingData?.globalX ?? 0, GRID_LIMIT);
+    const constrainedY = wrap(mappingData?.globalY ?? 0, GRID_LIMIT);
 
-    // Wraps a value within the range [-limit, limit] for seamless grid wrapping.
-    const wrap = (val: number, limit: number) => {
-        const size = limit * 2;
-        return ((((val + limit) % size) + size) % size) - limit;
-    };
-    const constrainedX = wrap(mappingData?.globalX ?? 0, gridLimit);
-    const constrainedY = wrap(mappingData?.globalY ?? 0, gridLimit);
+    const worldInstances = useWorldInstances(mappingData, toScreen);
 
-    /**
-     * Memoized array of world instances for rendering local grids: calculates the positions
-     * and opacities of local grid instances based on the current global coordinates and grid
-     * limits, generating multiple instances to create a seamless wrapping effect when panning
-     * across the global grid. Opacity fades with distance from the center.
-     */
-    const worldInstances = React.useMemo(() => {
-        if (!mappingData) return [];
-
-        const span = gridLimit * 2;
-        const results = [];
-        const searchRange = Math.max(1, Math.ceil(worldSize / (span * GLOBAL_CELL_SIZE)));
-
-        for (let dx = -span * searchRange; dx <= span * searchRange; dx += span) {
-            for (let dy = -span * searchRange; dy <= span * searchRange; dy += span) {
-                const instX = constrainedX + dx;
-                const instY = constrainedY + dy;
-                const distToCenterX = Math.abs(instX);
-                const distToCenterY = Math.abs(instY);
-                const opacityX = Math.max(0, Math.min(1, (gridLimit + fadeThreshold / 2 - distToCenterX) / fadeThreshold));
-                const opacityY = Math.max(0, Math.min(1, (gridLimit + fadeThreshold / 2 - distToCenterY) / fadeThreshold));
-                const opacity = Math.pow(opacityX * opacityY, 1.5);
-
-                if (opacity > 0.005) {
-                    results.push({
-                        x: instX,
-                        y: instY,
-                        opacity,
-                        pointScreen: toScreen(instX * GLOBAL_CELL_SIZE, instY * GLOBAL_CELL_SIZE, 0),
-                        globalOriginScreen: toScreen(0, 0, 0)
-                    });
-                }
-            }
-        }
-        return results;
-    }, [mappingData, constrainedX, constrainedY, gridLimit, fadeThreshold, toScreen, worldSize]);
-
-    const currentRad = React.useMemo(() => currentHeading * Math.PI / 180, [currentHeading]);
-
-    /**
-     * Memoized force vectors for gravity, buoyancy, current, and drag, based on the current
-     * speed and heading of the environment.
-     */
-    const forceVectors = React.useMemo(() => {
-        const currentMag = envCurrentSpeed * 14;
-        const dragMag = envCurrentSpeed * 7;
-        return {
-            gravity:  { x: 0, y: 0, z: -70 },
-            buoyancy: { x: 0, y: 0, z: 70 },
-            current:  { x: Math.sin(currentRad) * currentMag, y: Math.cos(currentRad) * currentMag, z: 0 },
-            drag:     { x: -Math.sin(currentRad) * dragMag,   y: -Math.cos(currentRad) * dragMag,   z: 0 },
-        };
-    }, [currentRad, envCurrentSpeed]);
+    const currentRad = React.useMemo(() => (currentHeading * Math.PI) / 180, [currentHeading]);
+    const forceVectors = useForceVectors(currentHeading, envCurrentSpeed);
 
     return (
         <svg
@@ -200,9 +132,9 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             {...interactionProps}
         >
             <SceneEnvironment width={width} height={height} colors={colors} />
-            <WaterBlock size={worldSize} toScreen={toScreen} colors={colors} />
+            <WaterBlock size={WORLD_SIZE} toScreen={toScreen} colors={colors} />
 
-            {showGlobalGrid && <IsometricGrid size={worldSize} step={GLOBAL_CELL_SIZE} toScreen={toScreen} colors={colors} />}
+            {showGlobalGrid && <IsometricGrid size={WORLD_SIZE} step={GLOBAL_CELL_SIZE} toScreen={toScreen} colors={colors} />}
 
             {activeSceneId === 'mapping' && (
                 <CourseTrailArrows toScreen={toScreen} courseTrail={courseTrail} visible={showCourseTrail} colors={colors} />
@@ -222,8 +154,8 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
 
             {activeSceneId === 'mapping' && mappingData && (
                 <GridCellIcon
-                    cx={Math.floor(constrainedX + gridLimit) * GLOBAL_CELL_SIZE - worldSize}
-                    cy={Math.floor(constrainedY + gridLimit) * GLOBAL_CELL_SIZE - worldSize}
+                    cx={Math.floor(constrainedX + GRID_LIMIT) * GLOBAL_CELL_SIZE - WORLD_SIZE}
+                    cy={Math.floor(constrainedY + GRID_LIMIT) * GLOBAL_CELL_SIZE - WORLD_SIZE}
                     toScreen={toScreen}
                     cellType={CellTypes.current}
                     opacity={0.85}
@@ -231,8 +163,8 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                 />
             )}
 
-            {activeSceneId === 'mapping' && mappingData && worldInstances.map((inst, idx) => (
-                <g key={`${idx}-${inst.x}-${inst.y}`} opacity={inst.opacity}>
+            {activeSceneId === 'mapping' && mappingData && worldInstances.map((inst) => (
+                <g key={`${inst.x}-${inst.y}`} opacity={inst.opacity}>
                     <LocalGrid
                         globalX={inst.x}
                         globalY={inst.y}
@@ -250,7 +182,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
 
             {showGlobalAxes && (
                 <IsometricAxes
-                    origin={{ x: worldSize, y: worldSize, z: 0 }}
+                    origin={{ x: WORLD_SIZE, y: WORLD_SIZE, z: 0 }}
                     length={3 * GLOBAL_CELL_SIZE}
                     lengthZ={3 * GLOBAL_CELL_SIZE}
                     toScreen={toScreen}
@@ -262,14 +194,13 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                 <>
                     <FlowParticles
                         velocity={forceVectors.current}
-                        time={forcesData?.time ?? internalTime}
+                        time={time}
                         toScreen={toScreen}
                         colors={colors}
                     />
                     <FloatingObject
-                        time={forcesData?.time ?? internalTime}
+                        time={time}
                         objectHeading={effectiveHeading}
-                        currentSpeed={envCurrentSpeed}
                         currentRad={currentRad}
                         forces={forceVectors}
                         toScreen={toScreen}

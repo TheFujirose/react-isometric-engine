@@ -4,6 +4,9 @@
   "description": "Isometric SVG rendering engine for React: scene renderer, grid overlays, force vectors, and flow particles.",
   "author": "Carson Fujita <carsonfujita@gmail.com>",
   "license": "MIT",
+  "repository": "https://github.com/TheFujirose/react-isometric-engine",
+  "bugs": "https://github.com/TheFujirose/react-isometric-engine/issues",
+  "homepage": "https://github.com/TheFujirose/react-isometric-engine#readme",
   "keywords": [
     "react",
     "svg",

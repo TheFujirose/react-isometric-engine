@@ -6,15 +6,22 @@
 import React from 'react';
 import { Arrow3D } from './Arrow3D.js';
 import { type Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, type SceneColors } from '../colors.js';
+import { resolveSceneColors, type SceneColors } from '../colors.js';
 
-interface IsometricAxesProps {
+export interface IsometricAxesProps {
+    /** Origin point the three axis arrows radiate from. Defaults to the world origin. */
     origin?: Cell;
+    /** Length of the X and Y axis arrows, in world pixels. Defaults to 100. */
     length?: number;
+    /** Length of the Z axis arrow, in world pixels. Defaults to `length`. */
     lengthZ?: number;
+    /** Projection function to convert 3D coordinates to 2D screen coordinates. */
     toScreen?: (x: number, y: number, z: number) => Cell;
+    /** Whether to render a marker circle at the origin. Defaults to true. */
     showOrigin?: boolean;
-    rotation?: number; // Rotation in degrees for the XY plane
+    /** Rotation of the X/Y axes in the XY plane, in degrees. Defaults to 0. */
+    rotation?: number;
+    /** Color overrides, resolved against the defaults via {@link resolveSceneColors}. */
     colors?: Partial<SceneColors>;
 }
 
@@ -30,7 +37,7 @@ export const IsometricAxes: React.FC<IsometricAxesProps> = ({
     rotation = 0,
     colors,
 }) => {
-    const c = { ...DEFAULT_SCENE_COLORS, ...colors };
+    const c = resolveSceneColors(colors);
     const originScreen = toScreen(origin.x, origin.y, (origin.z || 0));
     const h = (rotation * Math.PI) / 180;
     const ux =  Math.cos(h);

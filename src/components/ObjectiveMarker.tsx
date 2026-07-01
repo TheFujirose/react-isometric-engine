@@ -6,7 +6,7 @@
 import React from 'react';
 import type { Cell } from '../types.js';
 import { GLOBAL_CELL_SIZE } from '../types.js';
-import { DEFAULT_SCENE_COLORS, alpha, type SceneColors } from '../colors.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
 
 // Two path states for the waving fabric.
 // They maintain the exact same number of nodes/commands to ensure perfect morphing.
@@ -18,9 +18,12 @@ const DUR_BOUNCE = '1s';
 const DUR_WAVE   = '0.7s';
 const EASE       = '0.4 0 0.6 1; 0.4 0 0.6 1';
 
-interface ObjectiveMarkerProps {
+export interface ObjectiveMarkerProps {
+    /** World-space X origin of the cell in pixels. */
     cx: number;
+    /** World-space Y origin of the cell in pixels. */
     cy: number;
+    /** Projection function to convert 3D coordinates to 2D screen coordinates. */
     toScreen?: (x: number, y: number, z: number) => Cell;
     /** Color overrides. Defaults to {@link DEFAULT_SCENE_COLORS}. */
     colors?: Partial<SceneColors>;
@@ -30,7 +33,7 @@ interface ObjectiveMarkerProps {
  * Renders an animated bouncing flag marker at the navigation objective cell.
  */
 export const ObjectiveMarker: React.FC<ObjectiveMarkerProps> = ({ cx, cy, toScreen = (x, y) => ({ x, y }), colors }) => {
-    const c = { ...DEFAULT_SCENE_COLORS, ...colors };
+    const c = resolveSceneColors(colors);
     const center = toScreen(cx + GLOBAL_CELL_SIZE / 2, cy + GLOBAL_CELL_SIZE / 2, 0);
     const gold = c.warning.main;
     const lite = c.warning.light;

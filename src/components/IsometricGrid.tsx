@@ -7,14 +7,22 @@ import React from 'react';
 import { type Cell } from '../types.js';
 import { DEFAULT_SCENE_COLORS, type SceneColors } from '../colors.js';
 
-interface IsometricGridProps {
+export interface IsometricGridProps {
+    /** Half-extent of the grid from its center, in world pixels. */
     size: number;
+    /** Spacing between grid lines, in world pixels. */
     step: number;
+    /** Projection function to convert 3D coordinates to 2D screen coordinates. */
     toScreen: (x: number, y: number, z: number) => Cell;
+    /** Explicit stroke color. Defaults to `colors.map.grid` (or {@link DEFAULT_SCENE_COLORS} if `colors` is omitted). */
     color?: string;
+    /** Stroke opacity of the grid lines. Defaults to 1. */
     opacity?: number;
+    /** Center of the grid in world space. Defaults to the origin. */
     center?: { x: number, y: number, z: number };
-    rotation?: number; // degrees
+    /** Rotation of the grid in the XY plane, in degrees. Defaults to 0. */
+    rotation?: number;
+    /** Color overrides. Defaults to {@link DEFAULT_SCENE_COLORS}. */
     colors?: Partial<SceneColors>;
 }
 

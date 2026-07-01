@@ -8,15 +8,14 @@
 import React from 'react';
 import { Arrow3D } from './Arrow3D.js';
 import { type Cell } from '../types.js';
-import { DEFAULT_SCENE_COLORS, alpha, type SceneColors } from '../colors.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
+import { useDampedVector } from '../hooks/useDampedVector.js';
 
 export interface FloatingObjectProps {
     /** Current animation time. */
     time: number;
     /** The heading of the object in degrees. */
     objectHeading: number;
-    /** Current speed of the water. */
-    currentSpeed: number;
     /** Current heading of the water in radians. */
     currentRad: number;
     /** Map of force vectors acting on the object. */
@@ -43,7 +42,7 @@ export const FloatingObject: React.FC<FloatingObjectProps> = ({
     toScreen,
     colors,
 }) => {
-    const c = { ...DEFAULT_SCENE_COLORS, ...colors };
+    const c = resolveSceneColors(colors);
     const bobZ = Math.sin(time * 2) * 3;
     const driftX = forces.current.x * 0.02;
     const driftY = forces.current.y * 0.02;
@@ -100,16 +99,20 @@ export const FloatingObject: React.FC<FloatingObjectProps> = ({
 
     const waterlinePos = toScreen(objectCenter.x, objectCenter.y, (objectCenter.z || 0));
 
+    const shadowPoints: string[] = [];
+    for (let i = 0; i <= numPoints; i++) {
+        const angle = (i / numPoints) * Math.PI * 2;
+        const localPt = getEllipsePoint(angle, radiusLong * 0.8, radiusShort * 0.8);
+        const screenPt = toScreen(objectCenter.x + localPt.x, objectCenter.y + localPt.y, 0);
+        shadowPoints.push(`${i === 0 ? 'M' : 'L'} ${screenPt.x} ${screenPt.y}`);
+    }
+    const shadowPath = shadowPoints.join(' ') + ' Z';
+
     const headingLength = 70;
     // Align vector with corrected rotation: X = sin(H), Y = cos(H)
     const headingDirX = -Math.sin(rad) * headingLength;
     const headingDirY = Math.cos(rad) * headingLength;
     const objectHeadingDir: Cell = { x: headingDirX, y: headingDirY, z: 0 };
-
-    // Refs to track previous time and current display vectors for animation
-    const lastTimeRef = React.useRef(time);
-    const displayCurrentRef = React.useRef<Cell>({ x: 0, y: 0, z: 0 });
-    const displayDragRef = React.useRef<Cell>({ x: 0, y: 0, z: 0 });
 
     // Clamp current and drag force arrows for better visibility
     const clampedCurrent = React.useMemo(() => {
@@ -117,7 +120,7 @@ export const FloatingObject: React.FC<FloatingObjectProps> = ({
         if (len === 0) return forces.current;
         const scale = Math.max(40, Math.min(len, 90)) / len;
         return { x: forces.current.x * scale, y: forces.current.y * scale, z: (forces.current.z || 0) * scale };
-    }, [forces]);
+    }, [forces.current]);
 
     const clampedDrag = React.useMemo(() => {
         const len = Math.sqrt(forces.drag.x ** 2 + forces.drag.y ** 2 + (forces.drag.z || 0) ** 2);
@@ -126,43 +129,14 @@ export const FloatingObject: React.FC<FloatingObjectProps> = ({
         return { x: forces.drag.x * scale, y: forces.drag.y * scale, z: (forces.drag.z || 0) * scale };
     }, [forces.drag]);
 
-    // Smoothly interpolate display vectors toward clamped targets
-    const dt = Math.max(0, time - lastTimeRef.current);
-    lastTimeRef.current = time;
-
-    // 1 - exp(-dt * speed) creates a frame-rate independent smooth transition
-    const lerpFactor = dt > 0 ? 1 - Math.exp(-dt * 8) : 1;
-
-    const animatedCurrent = {
-        x: displayCurrentRef.current.x + (clampedCurrent.x - displayCurrentRef.current.x) * lerpFactor,
-        y: displayCurrentRef.current.y + (clampedCurrent.y - displayCurrentRef.current.y) * lerpFactor,
-        z: (displayCurrentRef.current.z || 0) + ((clampedCurrent.z || 0) - (displayCurrentRef.current.z || 0)) * lerpFactor,
-    };
-    displayCurrentRef.current = animatedCurrent;
-
-    const animatedDrag = {
-        x: displayDragRef.current.x + (clampedDrag.x - displayDragRef.current.x) * lerpFactor,
-        y: displayDragRef.current.y + (clampedDrag.y - displayDragRef.current.y) * lerpFactor,
-        z: (displayDragRef.current.z || 0) + ((clampedDrag.z || 0) - (displayDragRef.current.z || 0)) * lerpFactor,
-    };
-    displayDragRef.current = animatedDrag;
+    // Smoothly interpolate display vectors toward their clamped targets, frame-rate independent
+    const animatedCurrent = useDampedVector(clampedCurrent, time, 8);
+    const animatedDrag = useDampedVector(clampedDrag, time, 8);
 
     return (
         <g>
             {/* Shadow */}
-            <path
-                d={(() => {
-                    const shadowPoints: string[] = [];
-                    for (let i = 0; i <= numPoints; i++) {
-                        const angle = (i / numPoints) * Math.PI * 2;
-                        const localPt = getEllipsePoint(angle, radiusLong * 0.8, radiusShort * 0.8);
-                        const screenPt = toScreen(objectCenter.x + localPt.x, objectCenter.y + localPt.y, 0);
-                        shadowPoints.push(`${i === 0 ? 'M' : 'L'} ${screenPt.x} ${screenPt.y}`);
-                    }
-                    return shadowPoints.join(' ') + ' Z';
-                })()}
-                fill={alpha(c.common.black, 0.2)}
-            />
+            <path d={shadowPath} fill={alpha(c.common.black, 0.2)} />
 
             {slices}
 

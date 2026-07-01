@@ -23,7 +23,7 @@ import {
     type Grid,
     type CellDiscoveryState,
 } from '../types.js';
-import { DEFAULT_SCENE_COLORS, alpha, type SceneColors } from '../colors.js';
+import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../colors.js';
 import { GridCellIcon } from './GridCellIcon.js';
 import { ObjectiveMarker } from './ObjectiveMarker.js';
 
@@ -67,7 +67,7 @@ export const GlobalGridOverlay: React.FC<GlobalGridOverlayProps> = React.memo(({
     showFogOfWar,
     colors,
 }) => {
-    const c = { ...DEFAULT_SCENE_COLORS, ...colors };
+    const c = resolveSceneColors(colors);
 
     /**
      * Build four SVG path strings (obstacles + fog) in a single grid pass:
