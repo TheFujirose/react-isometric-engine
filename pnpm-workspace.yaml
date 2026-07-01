@@ -2,4 +2,3 @@ allowBuilds:
   esbuild: true
 overrides:
   react-isometric-engine: 'link:'
-  isometric-physics: 'link:../isometric-physics'
