@@ -6,7 +6,16 @@
  */
 import React from 'react';
 import { getToScreen } from 'isometric-physics';
-import { GLOBAL_CELL_SIZE, CellTypes, type Grid, type CellDiscoveryState } from '../../types.js';
+import {
+    GLOBAL_CELL_SIZE,
+    CellTypes,
+    DEFAULT_GRID_DIMS,
+    gridMetrics,
+    dimsOfGrid,
+    type Grid,
+    type GridDims,
+    type CellDiscoveryState,
+} from '../../types.js';
 import type { SceneColors } from '../../colors.js';
 
 import { IsometricGrid } from '../grids/IsometricGrid.js';
@@ -20,7 +29,7 @@ import { CourseTrailArrows } from '../vectors/CourseTrailArrows.js';
 import { FlowParticles } from '../vectors/FlowParticles.js';
 import { FloatingObject } from '../entity/FloatingObject.js';
 import { useAnimationClock } from '../../hooks/useAnimationClock.js';
-import { useWorldInstances, GRID_LIMIT, WORLD_SIZE, wrap } from '../../hooks/useWorldInstances.js';
+import { useWorldInstances, wrap } from '../../hooks/useWorldInstances.js';
 import { useForceVectors } from '../../hooks/useForceVectors.js';
 
 /** State that would otherwise be read from a store — lifted to a prop so this component stays portable. */
@@ -43,6 +52,29 @@ export interface SceneState {
     discoveredCells: CellDiscoveryState[];
     obstacleOverrides: Record<number, boolean>;
     showFogOfWar: boolean;
+    /**
+     * Global grid dimensions in cells. Omit to fall back to `occupancyGrid`'s own shape,
+     * and failing that the legacy 20x20 square. Supply explicitly when the discovery
+     * arrays must match a grid that hasn't arrived yet.
+     */
+    gridDims?: GridDims;
+    /**
+     * Whether the world wraps at its edges. True (default) preserves the endless demo
+     * world; set false for a real occupancy grid, which has hard edges — see
+     * {@link useWorldInstances}.
+     */
+    toroidal?: boolean;
+    /**
+     * Whether to draw the vessel at all — its local grid and current-cell highlight.
+     * True by default.
+     *
+     * @remarks
+     * Set false when the caller has no trustworthy position. Drawing a vessel is a claim
+     * about where it is, and a scene that also renders real occupancy data makes that
+     * claim look authoritative; omitting it is the only honest option when the position
+     * is unknown. Everything else — map, obstacles, fog, trail — still renders.
+     */
+    showVessel?: boolean;
 }
 
 export interface SceneRendererProps {
@@ -104,7 +136,18 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         discoveredCells,
         obstacleOverrides,
         showFogOfWar,
+        gridDims,
+        toroidal = true,
+        showVessel = true,
     } = sceneState;
+
+    // One resolution of the grid's shape, shared by every layer below, so the overlay,
+    // water plane, wireframe, vessel-cell highlight and axis marker cannot drift apart.
+    const dims = React.useMemo(
+        () => gridDims ?? dimsOfGrid(occupancyGrid) ?? DEFAULT_GRID_DIMS,
+        [gridDims, occupancyGrid],
+    );
+    const { limitX, limitY, halfSpanX, halfSpanY } = React.useMemo(() => gridMetrics(dims), [dims]);
 
     // Fallback animation clock, used only when the caller doesn't supply `forcesData.time` AND
     // the active scene actually consumes it (only the 'forces' scene does) — otherwise this
@@ -118,10 +161,12 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         [width, height, offset.x, offset.y, scale],
     );
 
-    const constrainedX = wrap(mappingData?.globalX ?? 0, GRID_LIMIT);
-    const constrainedY = wrap(mappingData?.globalY ?? 0, GRID_LIMIT);
+    // Only wrap in a toroidal world; a real map has edges, so the vessel keeps its true
+    // (possibly out-of-bounds) coordinates and the highlight simply leaves the grid.
+    const constrainedX = toroidal ? wrap(mappingData?.globalX ?? 0, limitX) : (mappingData?.globalX ?? 0);
+    const constrainedY = toroidal ? wrap(mappingData?.globalY ?? 0, limitY) : (mappingData?.globalY ?? 0);
 
-    const worldInstances = useWorldInstances(mappingData, toScreen);
+    const worldInstances = useWorldInstances(mappingData, toScreen, dims, toroidal);
 
     const currentRad = React.useMemo(() => (currentHeading * Math.PI) / 180, [currentHeading]);
     const forceVectors = useForceVectors(currentHeading, envCurrentSpeed);
@@ -135,9 +180,11 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             {...interactionProps}
         >
             <SceneEnvironment width={width} height={height} colors={colors} />
-            <WaterBlock size={WORLD_SIZE} toScreen={toScreen} colors={colors} />
+            <WaterBlock size={halfSpanX} sizeY={halfSpanY} toScreen={toScreen} colors={colors} />
 
-            {showGlobalGrid && <IsometricGrid size={WORLD_SIZE} step={GLOBAL_CELL_SIZE} toScreen={toScreen} colors={colors} />}
+            {showGlobalGrid && (
+                <IsometricGrid size={halfSpanX} sizeY={halfSpanY} step={GLOBAL_CELL_SIZE} toScreen={toScreen} colors={colors} />
+            )}
 
             {activeSceneId === 'mapping' && (
                 <CourseTrailArrows toScreen={toScreen} courseTrail={courseTrail} visible={showCourseTrail} colors={colors} />
@@ -151,14 +198,15 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                     discoveredCells={discoveredCells}
                     obstacleOverrides={obstacleOverrides}
                     showFogOfWar={showFogOfWar}
+                    dims={dims}
                     colors={colors}
                 />
             )}
 
-            {activeSceneId === 'mapping' && mappingData && (
+            {activeSceneId === 'mapping' && mappingData && showVessel && (
                 <GridCellIcon
-                    cx={Math.floor(constrainedX + GRID_LIMIT) * GLOBAL_CELL_SIZE - WORLD_SIZE}
-                    cy={Math.floor(constrainedY + GRID_LIMIT) * GLOBAL_CELL_SIZE - WORLD_SIZE}
+                    cx={Math.floor(constrainedX + limitX) * GLOBAL_CELL_SIZE - halfSpanX}
+                    cy={Math.floor(constrainedY + limitY) * GLOBAL_CELL_SIZE - halfSpanY}
                     toScreen={toScreen}
                     cellType={CellTypes.current}
                     opacity={0.85}
@@ -166,7 +214,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                 />
             )}
 
-            {activeSceneId === 'mapping' && mappingData && worldInstances.map((inst) => (
+            {activeSceneId === 'mapping' && mappingData && showVessel && worldInstances.map((inst) => (
                 <g key={`${inst.x}-${inst.y}`} opacity={inst.opacity}>
                     <LocalGrid
                         globalX={inst.x}
@@ -178,6 +226,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                         pointScreen={inst.pointScreen}
                         globalOriginScreen={inst.globalOriginScreen}
                         fineGrid={fineGrid}
+                        dims={dims}
                         colors={colors}
                     />
                 </g>
@@ -185,7 +234,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
 
             {showGlobalAxes && (
                 <IsometricAxes
-                    origin={{ x: WORLD_SIZE, y: WORLD_SIZE, z: 0 }}
+                    origin={{ x: halfSpanX, y: halfSpanY, z: 0 }}
                     length={3 * GLOBAL_CELL_SIZE}
                     lengthZ={3 * GLOBAL_CELL_SIZE}
                     toScreen={toScreen}

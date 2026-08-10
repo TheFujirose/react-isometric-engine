@@ -12,10 +12,16 @@ import { DEFAULT_SCENE_COLORS, type SceneColors } from '../../colors.js';
  */
 export interface WaterBlockProps {
     /**
-     * Size of the water block surface.
+     * Half-extent of the water surface along X. Also used for Y unless {@link sizeY} is given.
      * @default 140
      */
     size?: number;
+
+    /**
+     * Half-extent along Y. Defaults to `size`, which keeps the plane square — supply it
+     * when the grid is rectangular so the water matches the map's footprint.
+     */
+    sizeY?: number;
 
     /**
      * Depth of the water block.
@@ -51,24 +57,27 @@ export interface WaterBlockProps {
  */
 export const WaterBlock: React.FC<WaterBlockProps> = ({
     size = 140,
+    sizeY,
     depth = 60,
     center = { x: 0, y: 0, z: 0 },
     toScreen = (x, y) => ({ x: x / 2, y: y / 2 }),
     colors,
 }) => {
     const water = { ...DEFAULT_SCENE_COLORS.water, ...colors?.water };
+    const sx = size;
+    const sy = sizeY ?? size;
     const topCorners: [Cell, Cell, Cell, Cell] = [
-        toScreen(center.x - size, center.y - size, (center.z || 0)),
-        toScreen(center.x + size, center.y - size, (center.z || 0)),
-        toScreen(center.x + size, center.y + size, (center.z || 0)),
-        toScreen(center.x - size, center.y + size, (center.z || 0))
+        toScreen(center.x - sx, center.y - sy, (center.z || 0)),
+        toScreen(center.x + sx, center.y - sy, (center.z || 0)),
+        toScreen(center.x + sx, center.y + sy, (center.z || 0)),
+        toScreen(center.x - sx, center.y + sy, (center.z || 0))
     ];
 
     const bottomCorners: [Cell, Cell, Cell, Cell] = [
-        toScreen(center.x - size, center.y - size, (center.z || 0) - depth),
-        toScreen(center.x + size, center.y - size, (center.z || 0) - depth),
-        toScreen(center.x + size, center.y + size, (center.z || 0) - depth),
-        toScreen(center.x - size, center.y + size, (center.z || 0) - depth)
+        toScreen(center.x - sx, center.y - sy, (center.z || 0) - depth),
+        toScreen(center.x + sx, center.y - sy, (center.z || 0) - depth),
+        toScreen(center.x + sx, center.y + sy, (center.z || 0) - depth),
+        toScreen(center.x - sx, center.y + sy, (center.z || 0) - depth)
     ];
 
     const faces = [

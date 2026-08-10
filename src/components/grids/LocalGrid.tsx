@@ -19,11 +19,12 @@ import { GlobalOriginMarker } from './GlobalOriginMarker.js';
 import {
     type Cell,
     type Grid,
+    type GridDims,
     GLOBAL_CELL_SIZE,
-    GLOBAL_GRID_HALF_SPAN_PX,
     LOCAL_GRID_WORLD_SIZE,
     LOCAL_CELL_SIZE,
     LOCAL_WALL_HEIGHT,
+    gridMetrics,
 } from '../../types.js';
 import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../../colors.js';
 
@@ -38,6 +39,12 @@ export interface LocalGridProps {
     globalOriginScreen: Cell;
     /** Fine-resolution occupancy grid, sampled beneath the vessel to render obstacle blocks. */
     fineGrid: Grid;
+    /**
+     * Global grid dimensions in cells, used to locate the fine grid's origin. Defaults to
+     * the legacy 20x20 square. The fine grid is assumed to cover the same world extent as
+     * the global grid at LOCAL_CELL_SIZE resolution.
+     */
+    dims?: GridDims;
     /** Color overrides. Defaults to {@link DEFAULT_SCENE_COLORS}. */
     colors?: Partial<SceneColors>;
 }
@@ -56,8 +63,10 @@ export const LocalGrid: React.FC<LocalGridProps> = React.memo(({
     pointScreen,
     globalOriginScreen,
     fineGrid,
+    dims,
     colors,
 }) => {
+    const { halfSpanX, halfSpanY } = React.useMemo(() => gridMetrics(dims), [dims]);
     const c = React.useMemo(() => resolveSceneColors(colors), [colors]);
 
     // Vessel world-space center — continuous, changes every animation frame during motion.
@@ -113,10 +122,10 @@ export const LocalGrid: React.FC<LocalGridProps> = React.memo(({
 
     /** Fine grid cell at the given world-space point (null if out of bounds). */
     const getFineCell = React.useCallback((wx: number, wy: number) => {
-        const col = Math.floor((wx + GLOBAL_GRID_HALF_SPAN_PX) / LOCAL_CELL_SIZE);
-        const row = Math.floor((wy + GLOBAL_GRID_HALF_SPAN_PX) / LOCAL_CELL_SIZE);
+        const col = Math.floor((wx + halfSpanX) / LOCAL_CELL_SIZE);
+        const row = Math.floor((wy + halfSpanY) / LOCAL_CELL_SIZE);
         return fineGrid[row]?.[col] ?? null;
-    }, [fineGrid]);
+    }, [fineGrid, halfSpanX, halfSpanY]);
 
     return (
         <g>

@@ -17,11 +17,12 @@
 import React from 'react';
 import {
     CellTypes,
-    GLOBAL_GRID_SIZE,
     GLOBAL_CELL_SIZE,
-    GLOBAL_GRID_HALF_SPAN_PX,
+    gridMetrics,
+    dimsOfGrid,
     type Cell,
     type Grid,
+    type GridDims,
     type CellDiscoveryState,
 } from '../../types.js';
 import { DEFAULT_SCENE_COLORS, resolveSceneColors, alpha, type SceneColors } from '../../colors.js';
@@ -35,17 +36,21 @@ export interface GlobalGridOverlayProps {
     occupancyGrid: Grid;
     /** Navigation grid — non-empty cells render as GridCellIcon tiles. */
     navigationGrid: Grid;
-    /** Flat row-major discovery state per global cell. Index = row * GLOBAL_GRID_SIZE + col. */
+    /** Flat row-major discovery state per global cell. Index = row * dims.cols + col. */
     discoveredCells: CellDiscoveryState[];
-    /** Flat row-major map of manually-overridden obstacle cells. */
+    /** Flat row-major map of manually-overridden obstacle cells. Same stride as `discoveredCells`. */
     obstacleOverrides: Record<number, boolean>;
     /** Whether fog-of-war should be applied to undiscovered/visited cells. */
     showFogOfWar: boolean;
+    /**
+     * Grid dimensions in cells. Defaults to the dimensions of `occupancyGrid` itself, and
+     * failing that to the legacy 20x20 square — so an occupancy grid of any size renders
+     * correctly without the caller having to say so twice.
+     */
+    dims?: GridDims;
     /** Color overrides. Defaults to {@link DEFAULT_SCENE_COLORS}. */
     colors?: Partial<SceneColors>;
 }
-
-const HALF_SPAN = GLOBAL_GRID_HALF_SPAN_PX;
 
 interface NavCellEntry {
     cx: number;
@@ -66,9 +71,18 @@ export const GlobalGridOverlay: React.FC<GlobalGridOverlayProps> = React.memo(({
     discoveredCells,
     obstacleOverrides,
     showFogOfWar,
+    dims,
     colors,
 }) => {
     const c = resolveSceneColors(colors);
+
+    // Prefer explicit dims, else the occupancy grid's own shape, else the legacy square.
+    // Deriving from the payload means a resized map is picked up automatically rather
+    // than silently cropped to 20x20, which is what used to happen.
+    const { cols, rows, halfSpanX, halfSpanY } = React.useMemo(
+        () => gridMetrics(dims ?? dimsOfGrid(occupancyGrid)),
+        [dims, occupancyGrid],
+    );
 
     /**
      * Build four SVG path strings (obstacles + fog) in a single grid pass:
@@ -83,16 +97,16 @@ export const GlobalGridOverlay: React.FC<GlobalGridOverlayProps> = React.memo(({
         let visited     = '';
         let unrevealed  = '';
 
-        for (let row = 0; row < GLOBAL_GRID_SIZE; row++) {
-            for (let col = 0; col < GLOBAL_GRID_SIZE; col++) {
-                const idx = row * GLOBAL_GRID_SIZE + col;
+        for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < cols; col++) {
+                const idx = row * cols + col;
                 const discoveryState = (discoveredCells[idx] ?? 0) as CellDiscoveryState;
                 const hasObstacle =
                     occupancyGrid[row]?.[col]?.type === CellTypes.occupied ||
                     obstacleOverrides[idx] === true;
 
-                const wx = col * GLOBAL_CELL_SIZE - HALF_SPAN;
-                const wy = row * GLOBAL_CELL_SIZE - HALF_SPAN;
+                const wx = col * GLOBAL_CELL_SIZE - halfSpanX;
+                const wy = row * GLOBAL_CELL_SIZE - halfSpanY;
 
                 const tl = toScreen(wx,                    wy,                    0);
                 const tr = toScreen(wx + GLOBAL_CELL_SIZE, wy,                    0);
@@ -124,14 +138,17 @@ export const GlobalGridOverlay: React.FC<GlobalGridOverlayProps> = React.memo(({
             visitedD: visited,
             unrevealedD: unrevealed,
         };
-    }, [occupancyGrid, discoveredCells, obstacleOverrides, showFogOfWar, toScreen]);
+    }, [occupancyGrid, discoveredCells, obstacleOverrides, showFogOfWar, toScreen, rows, cols, halfSpanX, halfSpanY]);
 
     /** Collects navigation cells split by discovery state so they render in the correct fog layer. */
     const { visitedNavCells, visibleNavCells } = React.useMemo(() => {
         const navRows = navigationGrid.length;
         const navCols = navigationGrid[0]?.length ?? 0;
-        const offsetX = (navCols / 2) * GLOBAL_CELL_SIZE;
-        const offsetY = (navRows / 2) * GLOBAL_CELL_SIZE;
+        // Centre the nav layer on the SAME span as the obstacle layer. Using the nav
+        // grid's own dimensions here (as this did before) silently offsets the two
+        // layers relative to each other whenever the grids differ in size.
+        const offsetX = halfSpanX;
+        const offsetY = halfSpanY;
 
         const visited: NavCellEntry[] = [];
         const visible: NavCellEntry[] = [];
@@ -141,7 +158,10 @@ export const GlobalGridOverlay: React.FC<GlobalGridOverlayProps> = React.memo(({
                 const cell = navigationGrid[ri]?.[ci];
                 if (!cell || cell.type === undefined || cell.type === CellTypes.empty) continue;
 
-                const idx = ri * GLOBAL_GRID_SIZE + ci;
+                // Stride must be the DISCOVERY grid's width, not the nav grid's and not a
+                // hardcoded 20. Reading with the wrong stride shifts every row's fog state
+                // by (cols - navCols) and makes nav tiles wink in and out at random.
+                const idx = ri * cols + ci;
                 const discoveryState = (discoveredCells[idx] ?? 0) as CellDiscoveryState;
 
                 // When fog is disabled show everything; otherwise hide unknown cells.
@@ -165,7 +185,7 @@ export const GlobalGridOverlay: React.FC<GlobalGridOverlayProps> = React.memo(({
         }
 
         return { visitedNavCells: visited, visibleNavCells: visible };
-    }, [navigationGrid, discoveredCells, showFogOfWar]);
+    }, [navigationGrid, discoveredCells, showFogOfWar, cols, halfSpanX, halfSpanY]);
 
     return (
         <g data-layer="global-grid-overlay">

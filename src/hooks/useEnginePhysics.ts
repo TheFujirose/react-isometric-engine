@@ -6,15 +6,46 @@
  */
 import { useState, useEffect, useRef, useCallback, startTransition } from 'react';
 import { stepVesselPosition } from 'isometric-physics';
-import { GLOBAL_GRID_SIZE } from '../types.js';
+import { type GridDims, gridMetrics } from '../types.js';
+
+/**
+ * `stepVesselPosition` wraps at ±gridSize/2 and only accepts a single scalar, so it
+ * cannot express a rectangular world. Handing it a bound that can never be reached
+ * disables its wrap entirely and lets this hook apply the correct per-axis behaviour
+ * below, without needing to change the physics package.
+ */
+const NO_WRAP = Number.MAX_SAFE_INTEGER;
+
+/** Wraps a value into [-limit, limit]. */
+const wrapAxis = (value: number, limit: number): number => {
+  const span = limit * 2;
+  if (span <= 0) return value;
+  return ((((value + limit) % span) + span) % span) - limit;
+};
 
 /**
  * Animates the vessel's position based on its velocity and local rotation.
- * @param velocity - The current velocity of the vessel in units per second.
- * @param localRotation - The current local rotation of the vessel in degrees (0 = north, 90 = east).
+ *
+ * @param velocity - The vessel's velocity, in GRID CELLS per second. Callers holding a
+ *   real-world speed must convert first — metres/second fed in directly is ~40x too fast
+ *   at the default cell size, which used to send the vessel across the whole world in
+ *   seconds.
+ * @param localRotation - Heading in degrees (0 = north, 90 = east).
+ * @param dims - World dimensions in cells. Defaults to the legacy 20x20 square.
+ * @param toroidal - Whether the vessel wraps at the world edge. Pass false for a real
+ *   map, which has hard edges; the position is then left unbounded so the vessel can be
+ *   seen leaving the surveyed area instead of teleporting to the far side.
  */
-export const useEnginePhysics = (velocity: number, localRotation: number) => {
+export const useEnginePhysics = (
+  velocity: number,
+  localRotation: number,
+  dims?: GridDims,
+  toroidal: boolean = true,
+) => {
   const [pos, setPos] = useState({ x: 0, y: 0 });
+  const { limitX, limitY } = gridMetrics(dims);
+  const boundsRef = useRef({ limitX, limitY, toroidal });
+  boundsRef.current = { limitX, limitY, toroidal };
 
   // Refs updated synchronously each render so the stable RAF loop always reads
   // the latest values without needing to restart when they change.
@@ -38,7 +69,12 @@ export const useEnginePhysics = (velocity: number, localRotation: number) => {
         // Marked as a transition so this per-frame update doesn't compete on equal priority
         // with more urgent work (e.g. a pending route navigation) in consuming apps.
         startTransition(() => {
-          setPos(prev => stepVesselPosition(prev, velocityRef.current, rotationRef.current, deltaTime, GLOBAL_GRID_SIZE));
+          setPos(prev => {
+            const next = stepVesselPosition(prev, velocityRef.current, rotationRef.current, deltaTime, NO_WRAP);
+            const { limitX, limitY, toroidal } = boundsRef.current;
+            if (!toroidal) return next;
+            return { x: wrapAxis(next.x, limitX), y: wrapAxis(next.y, limitY) };
+          });
         });
       }
 

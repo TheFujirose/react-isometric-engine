@@ -8,8 +8,10 @@ import { type Cell } from '../../types.js';
 import { DEFAULT_SCENE_COLORS, type SceneColors } from '../../colors.js';
 
 export interface IsometricGridProps {
-    /** Half-extent of the grid from its center, in world pixels. */
+    /** Half-extent of the grid from its center along X, in world pixels. */
     size: number;
+    /** Half-extent along Y. Defaults to `size`, keeping the grid square. */
+    sizeY?: number;
     /** Spacing between grid lines, in world pixels. */
     step: number;
     /** Projection function to convert 3D coordinates to 2D screen coordinates. */
@@ -31,6 +33,7 @@ export interface IsometricGridProps {
  */
 export const IsometricGrid: React.FC<IsometricGridProps> = ({
     size,
+    sizeY,
     step,
     toScreen = (x, y) => ({ x: x / 2, y: y / 2 }),
     color,
@@ -51,8 +54,10 @@ export const IsometricGrid: React.FC<IsometricGridProps> = ({
         return { x: center.x + rx, y: center.y + ry };
     };
 
+    const spanY = sizeY ?? size;
+
     // X-axis lines
-    for (let y = -size; y <= size; y += step) {
+    for (let y = -spanY; y <= spanY; y += step) {
         const p1 = getRotatedPoint(-size, y);
         const p2 = getRotatedPoint(size, y);
         const start = toScreen(p1.x, p1.y, center.z);
@@ -62,8 +67,8 @@ export const IsometricGrid: React.FC<IsometricGridProps> = ({
 
     // Y-axis lines
     for (let x = -size; x <= size; x += step) {
-        const p1 = getRotatedPoint(x, -size);
-        const p2 = getRotatedPoint(x, size);
+        const p1 = getRotatedPoint(x, -spanY);
+        const p2 = getRotatedPoint(x, spanY);
         const start = toScreen(p1.x, p1.y, center.z);
         const end = toScreen(p2.x, p2.y, center.z);
         lines.push(<line key={`gy-${x}`} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={gridColor} opacity={opacity} strokeWidth="1" />);
